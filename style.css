@@ -1,0 +1,542 @@
+/* style.css — page chrome only (toolbar, layout, side panel, dialogs).
+   Canvas drawing styles live in src/theme.js. */
+
+:root {
+  /* Force light rendering. Without this, a dark-mode browser (or a viewer that
+     marks the page dark) gives buttons and inputs WHITE default text, which is
+     unreadable on the light backgrounds below. Every color is also set
+     explicitly, so nothing depends on browser defaults. */
+  color-scheme: light;
+
+  --text: #1b1b1b;
+  --text-muted: #666666;
+  --text-disabled: #6e6e6e;
+  --disabled-bg: #ececec;
+  --bg: #ffffff;
+  --toolbar-bg: #f5f5f5;
+  --border: #c2c2c2;
+  --button-bg: #ffffff;
+  --button-hover-bg: #ececec;
+  --accent: #1f5fd1;
+  --accent-text: #ffffff;
+  --error: #b00020;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  font-family: sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+}
+
+#toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px; /* tight: the full row of buttons must fit a 900px window without wrapping */
+  padding: 8px;
+  background: var(--toolbar-bg);
+  border-bottom: 1px solid var(--border);
+}
+
+/* Thin divider between the tool buttons and the one-shot action buttons. */
+#toolbar .sep {
+  align-self: stretch;
+  width: 1px;
+  margin: 2px 2px; /* slim: the full row of buttons must fit a 900px window (see #toolbar's gap) */
+  background: var(--border);
+}
+
+/* Buttons in the toolbar and in dialogs share one look. */
+#toolbar > button,
+#toolbar .dropdown > button,
+.modal button {
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--button-bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+#toolbar > button:hover:not(:disabled):not(.active),
+#toolbar .dropdown > button:hover:not(.active),
+.modal button:hover {
+  background: var(--button-hover-bg);
+}
+
+/* Greyed out, but still readable (about 5:1 contrast). */
+#toolbar > button:disabled {
+  color: var(--text-disabled);
+  cursor: default;
+}
+
+#toolbar > button.active,
+#toolbar .dropdown > button.active,
+.modal button[type="submit"] {
+  color: var(--accent-text);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* Small square buttons (Snap, Reset, Laser, Pen, Trash) showing one letter for now.
+   Same height as the other toolbar buttons (30px: 14px text + padding + border). */
+#toolbar > button.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  font-weight: 600;
+}
+/* The last one (Trash) sits at the right edge of the bar, however wide it is. */
+#toolbar > button.icon-btn.end {
+  margin-left: auto;
+}
+
+/* ---- dropdown menus (see src/dropdown.js) ---- */
+.dropdown {
+  position: relative;
+}
+
+/* A dropdown with a toggle switched on is tinted, so you can tell without opening it
+   (unless its button is already highlighted as the active tool). */
+#toolbar .dropdown.has-value > button:not(.active) {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.dropdown-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 5;
+  min-width: 200px;
+  padding: 4px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+}
+.dropdown-menu[hidden] { display: none; }
+
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  color: var(--text);
+  background: var(--bg); /* opaque: a see-through background would break contrast checks */
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.dropdown-item:hover { background: var(--button-hover-bg); }
+.dropdown-item .check { width: 1em; color: var(--accent); }
+.dropdown-item .label { flex: 1; }
+.dropdown-item .hint { color: var(--text-muted); font-size: 12px; }
+
+/* The canvas fills the stage; the side panel floats over its right edge so
+   showing/hiding it never resizes the canvas. */
+#stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+#canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none; /* let pointer events handle touch drags instead of scrolling */
+}
+
+#node-panel {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 230px;
+  padding: 12px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+#node-panel[hidden],
+#node-panel .section[hidden] { display: none; }
+
+#node-panel h2 {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+
+/* Label + control rows, shared by the side panel and dialogs. */
+#node-panel .row,
+.modal .row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+#node-panel .row input,
+#node-panel .row select,
+.modal .row input {
+  width: 110px;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+}
+
+/* Reset-curve button: same look as the toolbar buttons. */
+#node-panel button {
+  width: 100%;
+  padding: 5px 10px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--button-bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  cursor: pointer;
+}
+#node-panel button:hover:not(:disabled) { background: var(--button-hover-bg); }
+#node-panel button:disabled {
+  color: var(--text-disabled);
+  cursor: default;
+}
+#node-panel .curve-controls[hidden] { display: none; }
+
+/* One-click default colors (the "Colors" rows): a strip of small squares. */
+#node-panel .swatches {
+  display: flex;
+  gap: 4px;
+}
+#node-panel .swatches .swatch {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+#node-panel .swatches .swatch:hover { transform: scale(1.2); }
+#node-panel .swatches .swatch.active {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Width presets (Thin / Normal / Thick): three joined buttons, the one in use filled. */
+#node-panel .segmented {
+  display: flex;
+  width: 140px;
+}
+#node-panel .segmented button {
+  flex: 1;
+  width: auto;
+  padding: 3px 0;
+  font-size: 12px;
+  border-radius: 0;
+}
+#node-panel .segmented button:first-child { border-radius: 4px 0 0 4px; }
+#node-panel .segmented button:last-child { border-radius: 0 4px 4px 0; }
+#node-panel .segmented button + button { border-left: none; }
+#node-panel .segmented button.active {
+  color: var(--accent-text);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+#node-panel .segmented button.active:hover { background: var(--accent); }
+
+/* ---- dialog showing text to copy by hand (see showText in src/dialog.js) ---- */
+.modal.wide { width: min(640px, 90vw); }
+.modal .note { margin: 0 0 8px; font-size: 13px; color: var(--text-muted); }
+.modal textarea {
+  box-sizing: border-box;
+  width: 100%;
+  height: 260px;
+  padding: 8px;
+  font: 12px/1.4 monospace;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  resize: vertical;
+}
+
+/* ---- a picture being dragged over the canvas (see src/importer.js) ---- */
+#stage.drop-target::after {
+  content: 'Drop a picture of a graph to import it';
+  position: absolute;
+  inset: 8px;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  color: var(--accent);
+  background: rgba(255, 255, 255, 0.6);
+  border: 2px dashed var(--accent);
+  border-radius: 10px;
+  pointer-events: none;
+}
+
+/* ---- brief message at the bottom of the canvas (see src/toast.js) ---- */
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: 20px;
+  z-index: 7;
+  max-width: 80%;
+  padding: 8px 14px;
+  font-size: 13px;
+  color: #ffffff;
+  background: rgba(34, 34, 34, 0.92);
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  transform: translate(-50%, 8px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s, transform 0.18s;
+}
+.toast.visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ---- line label popup (see src/labelpopup.js) ---- */
+.label-popup {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none; /* only the box itself takes the mouse */
+}
+.label-popup[hidden] { display: none; }
+
+.label-popup .box {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+  background: var(--bg);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  pointer-events: auto;
+  white-space: nowrap;
+}
+.label-popup input {
+  width: 44px;
+  padding: 2px 4px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+.label-popup input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+#node-panel .row input[type="checkbox"] {
+  width: auto;
+  margin: 0 4px 0 0;
+}
+
+#node-panel .row input[type="color"] {
+  height: 28px;
+  padding: 2px;
+}
+
+/* A grayed-out field (the label, while several nodes are selected). */
+#node-panel .row input:disabled {
+  color: var(--text-muted);
+  background: var(--disabled-bg);
+}
+
+/* ---- dialogs (see src/dialog.js) ---- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.modal {
+  width: 290px;
+  padding: 16px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.modal h3 {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+.modal .row input {
+  width: 90px;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+
+.modal .error {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--error);
+}
+.modal .error[hidden] { display: none; }
+
+.modal .buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+/* ---- the floating cell (src/dock.js): annotation tools at the canvas's left edge ---- */
+#dock {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+}
+#dock .dock-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+#dock .dock-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  cursor: pointer;
+}
+#dock .dock-btn:hover { background: var(--button-hover-bg); }
+#dock .dock-btn.active {
+  color: var(--accent-text);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+/* On the highlighted (blue) button, the color bar keeps its color but gets a light
+   outline so a blue or dark pen color still shows. */
+#dock .dock-btn.active .swatch-bar { stroke: #ffffff; stroke-width: 0.8; }
+
+/* The active tool's settings, level with its button. */
+#dock .dock-flyout {
+  position: absolute;
+  left: calc(100% + 8px);
+  width: 256px;
+  padding: 10px 12px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  font-size: 13px;
+}
+#dock .dock-flyout[hidden] { display: none; }
+#dock .dock-title { font-weight: 600; margin-bottom: 8px; }
+#dock .dock-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 7px 0;
+}
+#dock .dock-label { flex: none; width: 60px; color: var(--text-muted); }
+#dock .dock-row.stacked { flex-direction: column; align-items: stretch; gap: 5px; }
+#dock .dock-row.stacked .dock-swatches { justify-content: flex-start; flex-wrap: nowrap; }
+#dock .dock-hint { margin-top: 8px; font-size: 12px; color: var(--text-muted); line-height: 1.35; }
+#dock .dock-sample {
+  display: block;
+  width: 100%;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+#dock .dock-swatches { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+#dock .dock-swatches .swatch {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  cursor: pointer;
+}
+#dock .dock-swatches .swatch:hover { transform: scale(1.2); }
+#dock .dock-swatches .swatch.active { outline: 2px solid var(--accent); outline-offset: 1px; }
+#dock .dock-custom-color {
+  width: 22px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: none;
+  cursor: pointer;
+}
+
+#dock .dock-slider { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+#dock .dock-slider input { flex: 1; min-width: 0; accent-color: var(--accent); }
+#dock .dock-value { width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
+
+#dock .dock-segmented { display: flex; flex: 1; }
+#dock .dock-segmented button {
+  flex: 1;
+  padding: 4px 0;
+  font-size: 12px;
+  color: var(--text);
+  background: var(--button-bg);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+#dock .dock-segmented button:first-child { border-radius: 5px 0 0 5px; }
+#dock .dock-segmented button:last-child { border-radius: 0 5px 5px 0; }
+#dock .dock-segmented button + button { border-left: none; }
+#dock .dock-segmented button.active { color: var(--accent-text); background: var(--accent); border-color: var(--accent); }
